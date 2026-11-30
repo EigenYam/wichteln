@@ -69,6 +69,10 @@ summary{cursor:pointer;font-weight:600}
 .facts span{background:#f1e6d4;border-radius:999px;padding:6px 14px;font-weight:600;white-space:nowrap}
 .cord{width:2px;height:40px;background:var(--gold);margin:0 auto}
 .reveal h1{font-size:clamp(34px,8vw,48px);margin-bottom:10px}
+.names{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+.nm{background:#fffaf0;color:#2a1a12;font-size:18px;padding:12px 20px;min-width:110px}
+.grp{background:color-mix(in srgb,var(--fir) 10%,var(--paper));border:1.5px solid var(--fir);border-radius:12px;padding:16px;margin:4px 0 16px}
+.grp .lk{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin-top:10px}
 .open{background:var(--gold);color:#2a1a12;font-size:18px;padding:14px 28px;margin-top:18px}
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}@keyframes pop{from{transform:scale(.7) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.gift{width:64px}.gift svg{width:50px}.gift span{max-width:64px}}
@@ -102,10 +106,12 @@ function organizer(){
   const n=S.names;
   const shelf=n.length?n.map((x,i)=>`<div class="gift">${giftSvg(i)}<span>${esc(x)}</span></div>`).join(""):`<div class="empty">Noch keine Geschenke unter dem Baum. Trag unten die Namen ein.</div>`;
   const opts=n.map(x=>`<option>${esc(x)}</option>`).join("");const optsB=n.map((x,i)=>`<option ${i===1?"selected":""}>${esc(x)}</option>`).join("");const L=S.links?"disabled":"";
+  const gl=S.links?groupLink():"";const gtxt=`Wichteln 🎁 Öffne den Link, tipp auf deinen eigenen Namen und schau, wen du beschenkst. Bitte nur deinen Namen antippen! ${gl}\nBudget: ${S.budget} · Übergabe: ${fmtDate(S.date)}`;
   const res=S.links?`<div class="card" style="margin-top:20px"><h2>Lose verschicken</h2>
-    <p class="hint" style="margin-top:0">Jede Person bekommt ihren eigenen Link. Du siehst hier nicht, wer wen gezogen hat, du kannst also selbst mitmachen.</p>
+    ${gl?`<div class="grp"><b>Ein Link für alle</b><p class="hint" style="margin-top:4px">In den Gruppenchat stellen. Jede Person tippt auf ihren Namen. Du siehst hier nicht, wer wen hat.</p><div class="row" style="margin-top:10px"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(gtxt)}" target="_blank" rel="noopener">Per WhatsApp</a><button class="ghost" data-copy="${esc(gtxt)}">Kopieren</button></div><div class="lk">${esc(gl)}</div></div>`:""}
+    <details><summary>Oder: einzelne Links pro Person</summary>
     <ul class="res">${S.links.map(([g,l])=>{const txt=`Hallo ${g}! 🎁 Hier ist dein geheimes Wichtel-Los: ${l}\nBudget: ${S.budget} · Übergabe: ${fmtDate(S.date)}`;
-      return `<li><b>${esc(g)}</b><div class="acts"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Per WhatsApp</a><button class="ghost" data-copy="${esc(txt)}">Kopieren</button></div><div class="lk">${esc(l)}</div></li>`}).join("")}</ul>
+      return `<li><b>${esc(g)}</b><div class="acts"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Per WhatsApp</a><button class="ghost" data-copy="${esc(txt)}">Kopieren</button></div><div class="lk">${esc(l)}</div></li>`}).join("")}</ul></details>
     ${S.confirm?`<div class="warn">Neu auslosen macht alle bisherigen Links ungültig für die Planung: Wer schon einen alten Link hat, sieht dort weiterhin die alte Person. <div class="row" style="margin-top:10px"><button id="redo">Gleich lassen, neu auslosen</button><button id="edit">Namen/Regeln ändern</button><button class="ghost" id="cancel">Abbrechen</button></div></div>`:`<p style="margin-top:14px"><button class="ghost" id="ask">Neu auslosen</button></p>`}
   </div>`:"";
   $("#app").innerHTML=`
@@ -133,16 +139,28 @@ function organizer(){
   </div></main>`;
 }
 
-function recipient(p){const [g,r,budget,date]=p;
+function groupLink(){const ps=S.links.map(([g,l])=>dec(l.split("#")[1]||""));if(ps.some(x=>!x))return "";return base()+"#g-"+enc(["G",ps[0][2],ps[0][3],...ps.flatMap(x=>[x[0],x[1]])]).slice(2)}
+
+function group(p,h){const budget=p[1],date=p[2],pairs=[];for(let i=3;i+1<p.length;i+=2)pairs.push([p[i],p[i+1]]);
+  const key="wichtel-mine-"+h.slice(2,30);let mine=null;try{mine=localStorage.getItem(key)}catch(e){}
+  const show=(g,auto)=>{const pr=pairs.find(x=>x[0]===g);recipient([g,pr[1],budget,date],auto);$(".tagbox").insertAdjacentHTML("beforeend",`<p style="margin-top:28px;font-size:14px;opacity:.85">Teilt ihr euch ein Handy?<br><button class="ghost" id="other" style="color:#fff;border-color:rgba(255,255,255,.5);margin-top:8px">Anderen Namen wählen</button></p>`);$("#other").onclick=()=>{try{localStorage.removeItem(key)}catch(e){}group(p,h)}};
+  if(mine&&pairs.some(x=>x[0]===mine))return show(mine,false);
+  $("#app").innerHTML=`<div class="reveal"><div class="tagbox"><h1>Wer bist du?</h1><p>Tipp auf deinen eigenen Namen. Nicht schummeln, sonst ist die Überraschung weg.</p><div class="names" id="names">${pairs.map(x=>`<button class="nm" data-g="${esc(x[0])}">${esc(x[0])}</button>`).join("")}</div><div id="conf" style="margin-top:22px"></div></div></div>`;
+  $("#names").onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=b.dataset.g;
+    $("#conf").innerHTML=`<div class="tag pop" style="padding-top:48px"><p>Bist du wirklich</p><div class="big" style="font-size:40px">${esc(g)}</div><p style="font-size:14px;color:#6b5d56">Danach zeigt dieses Handy nur noch dein Los.</p><div class="row" style="justify-content:center;margin-top:12px"><button id="yes">Ja, das bin ich</button><button class="ghost" id="no" style="color:#2a1a12">Zurück</button></div></div>`;
+    $("#yes").onclick=()=>{try{localStorage.setItem(key,g)}catch(e){}show(g,true)};$("#no").onclick=()=>{$("#conf").innerHTML=""};$("#conf").scrollIntoView({behavior:"smooth",block:"center"})}}
+
+function recipient(p,auto){const [g,r,budget,date]=p;
   $("#app").innerHTML=`<div class="reveal"><div class="tagbox">
     <h1>Hallo ${esc(g)}!</h1><p>Dein Wichtel-Los ist da. Schau, dass niemand mitliest.</p>
     <div id="slot"><button class="open" id="open">Los öffnen</button></div></div></div>`;
   $("#open").onclick=()=>{$("#slot").innerHTML=`<div class="cord" style="margin-top:22px"></div><div class="tag pop"><p>Du beschenkst</p><div class="big">${esc(r)}</div>
     <div class="facts">${budget?`<span>Budget ${esc(budget)}</span>`:""}${date?`<span>${esc(fmtDate(date))}</span>`:""}</div>
     <p style="margin-top:18px;color:#6b5d56;font-size:14px">Psst, nicht weitersagen. Den Link kannst du jederzeit wieder öffnen.</p></div>`};
+  if(auto)$("#open").click();
 }
 
-function route(){const h=location.hash.slice(1);if(h){const p=dec(h);if(p){document.documentElement.style.height="100%";document.body.style.height="100%";$("#app").style.height="100%";return recipient(p)}}
+function route(){const h=location.hash.slice(1);if(h){if(/^g-[0-9a-f]+$/.test(h)){const q=dec("w-"+h.slice(2));if(q&&q[0]==="G"){document.documentElement.style.height="100%";document.body.style.height="100%";$("#app").style.height="100%";return group(q,h)}}const p=dec(h);if(p){document.documentElement.style.height="100%";document.body.style.height="100%";$("#app").style.height="100%";return recipient(p)}}
   $("#app").style.height="";organizer()}
 
 document.addEventListener("submit",e=>{if(e.target.id!=="add")return;e.preventDefault();const v=$("#name").value.trim().replace(/\s+/g," ");
