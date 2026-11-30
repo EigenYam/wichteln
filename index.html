@@ -87,7 +87,7 @@ function fmtDate(d){if(!d)return "";const t=new Date(d+"T12:00:00");return isNaN
 const COLORS=[["#0f4a35","#e8b64c"],["#e8b64c","#b3122e"],["#ffffff","#0f4a35"],["#2c6e9b","#ffffff"],["#f2a7b5","#7d0b1f"]];
 function giftSvg(i){const [box,rib]=COLORS[i%COLORS.length];const h=44+(i*13%3)*8;return `<svg viewBox="0 0 64 ${h+16}" aria-hidden="true"><path d="M32 14c-6-10-18-8-14 0M32 14c6-10 18-8 14 0" fill="none" stroke="${rib}" stroke-width="4" stroke-linecap="round"/><rect x="4" y="14" width="56" height="10" rx="2" fill="${box}"/><rect x="8" y="24" width="48" height="${h-8}" fill="${box}"/><rect x="8" y="24" width="48" height="${h-8}" fill="#000" opacity=".12"/><rect x="28" y="14" width="8" height="${h+2}" fill="${rib}"/></svg>`}
 
-let S={names:[],budget:"CHF 30",date:"2026-12-14",ex:[],links:null,confirm:false,msg:""};
+let S={names:[],budget:"So viu du wosch",date:"2026-12-14",ex:[],links:null,confirm:false,msg:""};
 try{const raw=localStorage.getItem("wichtel-state");if(raw)S=Object.assign(S,JSON.parse(raw),{confirm:false,msg:""})}catch(e){}
 const save=()=>{try{localStorage.setItem("wichtel-state",JSON.stringify({names:S.names,budget:S.budget,date:S.date,ex:S.ex,links:S.links}))}catch(e){}};
 const base=()=>PAGE_URL||location.href.split("#")[0];
