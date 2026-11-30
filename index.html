@@ -45,7 +45,9 @@ ul{list-style:none;padding:0;margin:14px 0 0}
 .hint{color:var(--mute);font-size:14px;margin:8px 0 0}
 label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.two input{width:100%}
+.two input{width:100%;max-width:100%;display:block}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;text-align:left}
+.locked{color:var(--mute);font-size:14px;margin:10px 0 0}
 details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 summary{cursor:pointer;font-weight:600}
 .ex li{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
@@ -99,12 +101,12 @@ function drawPairs(){const n=S.names;const bad=new Set(S.ex.flatMap(([a,b])=>[a+
 function organizer(){
   const n=S.names;
   const shelf=n.length?n.map((x,i)=>`<div class="gift">${giftSvg(i)}<span>${esc(x)}</span></div>`).join(""):`<div class="empty">Noch keine Geschenke unter dem Baum. Trag unten die Namen ein.</div>`;
-  const opts=n.map(x=>`<option>${esc(x)}</option>`).join("");
+  const opts=n.map(x=>`<option>${esc(x)}</option>`).join("");const optsB=n.map((x,i)=>`<option ${i===1?"selected":""}>${esc(x)}</option>`).join("");const L=S.links?"disabled":"";
   const res=S.links?`<div class="card" style="margin-top:20px"><h2>Lose verschicken</h2>
     <p class="hint" style="margin-top:0">Jede Person bekommt ihren eigenen Link. Du siehst hier nicht, wer wen gezogen hat, du kannst also selbst mitmachen.</p>
     <ul class="res">${S.links.map(([g,l])=>{const txt=`Hallo ${g}! 🎁 Hier ist dein geheimes Wichtel-Los: ${l}\nBudget: ${S.budget} · Übergabe: ${fmtDate(S.date)}`;
       return `<li><b>${esc(g)}</b><div class="acts"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Per WhatsApp</a><button class="ghost" data-copy="${esc(txt)}">Kopieren</button></div><div class="lk">${esc(l)}</div></li>`}).join("")}</ul>
-    ${S.confirm?`<div class="warn">Neu auslosen macht alle bisherigen Links ungültig für die Planung: Wer schon einen alten Link hat, sieht dort weiterhin die alte Person. <div class="row" style="margin-top:10px"><button id="redo">Ja, neu auslosen</button><button class="ghost" id="cancel">Abbrechen</button></div></div>`:`<p style="margin-top:14px"><button class="ghost" id="ask">Neu auslosen</button></p>`}
+    ${S.confirm?`<div class="warn">Neu auslosen macht alle bisherigen Links ungültig für die Planung: Wer schon einen alten Link hat, sieht dort weiterhin die alte Person. <div class="row" style="margin-top:10px"><button id="redo">Gleich lassen, neu auslosen</button><button id="edit">Namen/Regeln ändern</button><button class="ghost" id="cancel">Abbrechen</button></div></div>`:`<p style="margin-top:14px"><button class="ghost" id="ask">Neu auslosen</button></p>`}
   </div>`:"";
   $("#app").innerHTML=`
   <header class="band hero"><div class="wrap"><h1>Wichtel-Auslosung</h1>
@@ -113,19 +115,19 @@ function organizer(){
   <main class="band"><div class="wrap">
     <div class="grid">
       <section class="card"><h2>Wer macht mit? <span style="color:var(--mute);font-size:20px">${n.length||""}</span></h2>
-        <form id="add" class="row"><input id="name" placeholder="Name, z.B. Lea" autocomplete="off" maxlength="40"><button>Hinzufügen</button></form>
+        ${L?`<p class="locked">Ausgelost. Zum Ändern unten auf «Neu auslosen» tippen.</p>`:`<form id="add" class="row"><input id="name" placeholder="Name, z.B. Lea" autocomplete="off" maxlength="40"><button>Hinzufügen</button></form>`}
         ${S.msg?`<p class="err">${esc(S.msg)}</p>`:""}
-        ${n.length?`<ul class="chips">${n.map((x,i)=>`<li>${esc(x)}<button data-del="${i}" aria-label="${esc(x)} entfernen">×</button></li>`).join("")}</ul>`:`<p class="hint">Mindestens 3 Personen. Gleiche Namen bitte unterscheiden, z.B. «Lea M.» und «Lea K.».</p>`}
+        ${n.length?`<ul class="chips">${n.map((x,i)=>`<li style="${L?"padding-right:14px":""}">${esc(x)}${L?"":`<button data-del="${i}" aria-label="${esc(x)} entfernen">×</button>`}</li>`).join("")}</ul>`:`<p class="hint">Mindestens 3 Personen. Gleiche Namen bitte unterscheiden, z.B. «Lea M.» und «Lea K.».</p>`}
       </section>
       <section class="card"><h2>Regeln</h2>
-        <div class="two"><div><label for="budget">Budget</label><input id="budget" value="${esc(S.budget)}" maxlength="30"></div>
-        <div><label for="date">Übergabe am</label><input id="date" type="date" value="${esc(S.date)}"></div></div>
-        <details ${S.ex.length?"open":""}><summary>Paare ausschliessen (optional)</summary>
+        <div class="two"><div><label for="budget">Budget</label><input id="budget" value="${esc(S.budget)}" maxlength="30" ${L}></div>
+        <div><label for="date">Übergabe am</label><input id="date" type="date" value="${esc(S.date)}" ${L}></div></div>
+        <details ${S.exClosed?"":"open"}><summary>Paare ausschliessen (optional)</summary>
           <p class="hint">Z.B. Paare, die sich sowieso beschenken.</p>
-          <div class="row" style="margin-top:8px"><select id="exa">${opts}</select><select id="exb">${opts}</select><button class="ghost" id="exadd" ${n.length<2?"disabled":""}>Ausschliessen</button></div>
-          <ul class="ex">${S.ex.map(([a,b],i)=>`<li><span>${esc(a)} ↔ ${esc(b)}</span><button class="ghost" data-exdel="${i}">Entfernen</button></li>`).join("")}</ul>
+          <div class="row" style="margin-top:8px"><select id="exa" ${L}>${opts}</select><select id="exb" ${L}>${optsB}</select><button class="ghost" id="exadd" ${n.length<2||L?"disabled":""}>Ausschliessen</button></div>
+          <ul class="ex">${S.ex.map(([a,b],i)=>`<li><span>${esc(a)} ↔ ${esc(b)}</span>${L?"":`<button class="ghost" data-exdel="${i}">Entfernen</button>`}</li>`).join("")}</ul>
         </details>
-        <button class="draw" id="go" ${n.length<3?"disabled":""}>${S.links?"Ausgelost ✓":"Jetzt auslosen"}</button>
+        ${S.msg?`<p class="err">${esc(S.msg)}</p>`:""}<button class="draw" id="go" ${n.length<3||L?"disabled":""}>${S.links?"Ausgelost ✓":"Jetzt auslosen"}</button>
       </section>
     </div>${res}
   </div></main>`;
@@ -146,18 +148,20 @@ function route(){const h=location.hash.slice(1);if(h){const p=dec(h);if(p){docum
 document.addEventListener("submit",e=>{if(e.target.id!=="add")return;e.preventDefault();const v=$("#name").value.trim().replace(/\s+/g," ");
   if(!v)return;if(S.names.some(x=>x.toLowerCase()===v.toLowerCase())){S.msg=`«${v}» ist schon dabei.`}else{S.names.push(v);S.msg="";S.links=null}
   save();organizer();$("#name").focus()});
-document.addEventListener("change",e=>{if(e.target.id==="budget"||e.target.id==="date"){S[e.target.id]=e.target.value;if(S.links)S.links=null;save();organizer()}});
+document.addEventListener("change",e=>{if((e.target.id==="budget"||e.target.id==="date")&&!S.links){S[e.target.id]=e.target.value;save()}});
 document.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;
   if(t.dataset.del){const x=S.names.splice(+t.dataset.del,1)[0];S.ex=S.ex.filter(p=>!p.includes(x));S.links=null;S.msg=""}
   else if(t.dataset.exdel){S.ex.splice(+t.dataset.exdel,1);S.links=null}
-  else if(t.id==="exadd"){e.preventDefault();const a=$("#exa").value,b=$("#exb").value;if(a&&b&&a!==b&&!S.ex.some(p=>p.includes(a)&&p.includes(b))){S.ex.push([a,b]);S.links=null}}
+  else if(t.id==="exadd"){e.preventDefault();const a=$("#exa").value,b=$("#exb").value;if(!a||!b||a===b){S.msg="Wähle zwei verschiedene Personen.";}else if(S.ex.some(p=>p.includes(a)&&p.includes(b))){S.msg=`${a} ↔ ${b} ist schon ausgeschlossen.`}else{S.ex.push([a,b]);S.msg=""}}
   else if(t.id==="go"||t.id==="redo"){const pairs=drawPairs();if(!pairs){S.msg="Mit diesen Ausschlüssen geht die Auslosung nicht auf. Entferne einen Ausschluss.";S.confirm=false}
     else{S.links=pairs.map(([g,r])=>[g,base()+"#"+enc([g,r,S.budget,S.date])]);S.msg="";S.confirm=false}}
   else if(t.id==="ask"){S.confirm=true}
   else if(t.id==="cancel"){S.confirm=false}
+  else if(t.id==="edit"){S.links=null;S.confirm=false;S.msg=""}
   else if(t.dataset.copy!==undefined){try{await navigator.clipboard.writeText(t.dataset.copy);t.textContent="Kopiert ✓"}catch(err){t.textContent="Link unten markieren"}return}
   else return;
   save();organizer()});
+document.addEventListener("toggle",e=>{if(e.target.tagName==="DETAILS")S.exClosed=!e.target.open},true);
 window.addEventListener("hashchange",route);
 route();
 }
