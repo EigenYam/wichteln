@@ -55,6 +55,8 @@ summary{cursor:pointer;font-weight:600}
 .res li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .res b{font-size:18px}
 .res .acts{display:flex;gap:8px;flex-wrap:wrap}
+.arch li{grid-template-columns:minmax(0,1fr)}
+.arch .hint{font-weight:400;font-size:14px}
 .res .lk{grid-column:1/-1;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .warn{background:color-mix(in srgb,var(--gold) 22%,var(--paper));border-radius:10px;padding:12px 14px;margin-top:12px}
 .err{color:var(--red);font-weight:600}
@@ -93,9 +95,9 @@ function fmtDate(d){if(!d)return "";const t=new Date(d+"T12:00:00");return isNaN
 const COLORS=[["#0f4a35","#e8b64c"],["#e8b64c","#b3122e"],["#ffffff","#0f4a35"],["#2c6e9b","#ffffff"],["#f2a7b5","#7d0b1f"]];
 function giftSvg(i){const [box,rib]=COLORS[i%COLORS.length];const h=44+(i*13%3)*8;return `<svg viewBox="0 0 64 ${h+16}" aria-hidden="true"><path d="M32 14c-6-10-18-8-14 0M32 14c6-10 18-8 14 0" fill="none" stroke="${rib}" stroke-width="4" stroke-linecap="round"/><rect x="4" y="14" width="56" height="10" rx="2" fill="${box}"/><rect x="8" y="24" width="48" height="${h-8}" fill="${box}"/><rect x="8" y="24" width="48" height="${h-8}" fill="#000" opacity=".12"/><rect x="28" y="14" width="8" height="${h+2}" fill="${rib}"/></svg>`}
 
-let S={names:[],budget:"So viu du wosch",date:"2026-12-14",ex:[],links:null,confirm:false,msg:""};
+let S={names:[],budget:"So viu du wosch",date:"2026-12-14",ex:[],links:null,confirm:false,msg:"",title:"",archive:[]};
 try{const raw=localStorage.getItem("wichtel-state");if(raw)S=Object.assign(S,JSON.parse(raw),{confirm:false,msg:""})}catch(e){}
-const save=()=>{try{localStorage.setItem("wichtel-state",JSON.stringify({names:S.names,budget:S.budget,date:S.date,ex:S.ex,links:S.links}))}catch(e){}};
+const save=()=>{try{localStorage.setItem("wichtel-state",JSON.stringify({names:S.names,budget:S.budget,date:S.date,ex:S.ex,links:S.links,title:S.title,archive:S.archive}))}catch(e){}};
 const base=()=>PAGE_URL||location.href.split("#")[0];
 
 function drawPairs(){const n=S.names;const bad=new Set(S.ex.flatMap(([a,b])=>[a+"\n"+b,b+"\n"+a]));
@@ -106,13 +108,13 @@ function organizer(){
   const n=S.names;
   const shelf=n.length?n.map((x,i)=>`<div class="gift">${giftSvg(i)}<span>${esc(x)}</span></div>`).join(""):`<div class="empty">Noch keine Geschenke unter dem Baum. Trag unten die Namen ein.</div>`;
   const opts=n.map(x=>`<option>${esc(x)}</option>`).join("");const optsB=n.map((x,i)=>`<option ${i===1?"selected":""}>${esc(x)}</option>`).join("");const L=S.links?"disabled":"";
-  const gl=S.links?groupLink():"";const gtxt=`Wichteln 🎁 Öffne den Link, tipp auf deinen eigenen Namen und schau, wen du beschenkst. Bitte nur deinen Namen antippen! ${gl}\nBudget: ${S.budget} · Übergabe: ${fmtDate(S.date)}`;
+  const gl=S.links?groupLink():"";const gtxt=`Wichteln${S.title?" "+S.title:""} 🎁 Öffne den Link, tipp auf deinen eigenen Namen und schau, wen du beschenkst. Bitte nur deinen Namen antippen! ${gl}\nBudget: ${S.budget} · Übergabe: ${fmtDate(S.date)}`;
   const res=S.links?`<div class="card" style="margin-top:20px"><h2>Lose verschicken</h2>
     ${gl?`<div class="grp"><b>Ein Link für alle</b><p class="hint" style="margin-top:4px">In den Gruppenchat stellen. Jede Person tippt auf ihren Namen. Du siehst hier nicht, wer wen hat.</p><div class="row" style="margin-top:10px"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(gtxt)}" target="_blank" rel="noopener">Per WhatsApp</a><button class="ghost" data-copy="${esc(gtxt)}">Kopieren</button></div><div class="lk">${esc(gl)}</div></div>`:""}
     <details><summary>Oder: einzelne Links pro Person</summary>
     <ul class="res">${S.links.map(([g,l])=>{const txt=`Hallo ${g}! 🎁 Hier ist dein geheimes Wichtel-Los: ${l}\nBudget: ${S.budget} · Übergabe: ${fmtDate(S.date)}`;
       return `<li><b>${esc(g)}</b><div class="acts"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Per WhatsApp</a><button class="ghost" data-copy="${esc(txt)}">Kopieren</button></div><div class="lk">${esc(l)}</div></li>`}).join("")}</ul></details>
-    ${S.confirm?`<div class="warn">Neu auslosen macht alle bisherigen Links ungültig für die Planung: Wer schon einen alten Link hat, sieht dort weiterhin die alte Person. <div class="row" style="margin-top:10px"><button id="redo">Gleich lassen, neu auslosen</button><button id="edit">Namen/Regeln ändern</button><button class="ghost" id="cancel">Abbrechen</button></div></div>`:`<p style="margin-top:14px"><button class="ghost" id="ask">Neu auslosen</button></p>`}
+    ${S.confirm?`<div class="warn">Neu auslosen macht alle bisherigen Links ungültig für die Planung: Wer schon einen alten Link hat, sieht dort weiterhin die alte Person. <div class="row" style="margin-top:10px"><button id="redo">Gleich lassen, neu auslosen</button><button id="edit">Namen/Regeln ändern</button><button class="ghost" id="cancel">Abbrechen</button></div></div>`:`<div class="row" style="margin-top:14px"><button class="ghost" id="ask">Neu auslosen</button><button id="newgrp">Neue Gruppe starten</button></div><p class="hint">«Neue Gruppe starten» legt diese Gruppe unten bei «Frühere Gruppen» ab. Ihre Links funktionieren weiter.</p>`}
   </div>`:"";
   $("#app").innerHTML=`
   <header class="band hero"><div class="wrap"><h1>Wichtel-Auslosung</h1>
@@ -126,6 +128,7 @@ function organizer(){
         ${n.length?`<ul class="chips">${n.map((x,i)=>`<li style="${L?"padding-right:14px":""}">${esc(x)}${L?"":`<button data-del="${i}" aria-label="${esc(x)} entfernen">×</button>`}</li>`).join("")}</ul>`:`<p class="hint">Mindestens 3 Personen. Gleiche Namen bitte unterscheiden, z.B. «Lea M.» und «Lea K.».</p>`}
       </section>
       <section class="card"><h2>Regeln</h2>
+        <label for="title" style="margin-top:0">Gruppenname (optional)</label><input id="title" value="${esc(S.title)}" maxlength="40" placeholder="z.B. Familie oder Freunde" style="width:100%" ${L}>
         <div class="two"><div><label for="budget">Budget</label><input id="budget" value="${esc(S.budget)}" maxlength="30" ${L}></div>
         <div><label for="date">Übergabe am</label><input id="date" type="date" value="${esc(S.date)}" ${L}></div></div>
         <details ${S.exClosed?"":"open"}><summary>Paare ausschliessen (optional)</summary>
@@ -135,17 +138,19 @@ function organizer(){
         </details>
         ${S.msg?`<p class="err">${esc(S.msg)}</p>`:""}<button class="draw" id="go" ${n.length<3||L?"disabled":""}>${S.links?"Ausgelost ✓":"Jetzt auslosen"}</button>
       </section>
-    </div>${res}
+    </div>${res}${archiveHtml()}
   </div></main>`;
 }
 
-function groupLink(){const ps=S.links.map(([g,l])=>dec(l.split("#")[1]||""));if(ps.some(x=>!x))return "";return base()+"#g-"+enc(["G",ps[0][2],ps[0][3],...ps.flatMap(x=>[x[0],x[1]])]).slice(2)}
+function archiveHtml(){if(!S.archive.length)return "";return `<details class="card" style="margin-top:20px"><summary>Frühere Gruppen (${S.archive.length})</summary><ul class="res arch">${S.archive.map((a,i)=>`<li><b>${esc(a.title||"Gruppe "+(i+1))}<br><span class="hint">${a.n} Personen · ${esc(fmtDate(a.date))}</span></b><div class="acts">${a.gl?`<a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(a.gtxt)}" target="_blank" rel="noopener">Per WhatsApp</a><button class="ghost" data-copy="${esc(a.gtxt)}">Kopieren</button>`:""}</div><div class="lk">${esc(a.gl)}</div><details style="grid-column:1/-1;margin-top:4px"><summary>Einzelne Links</summary>${a.links.map(([g,l])=>`<p style="margin:8px 0 0"><b>${esc(g)}</b> <button class="ghost" style="min-height:32px;padding:2px 10px" data-copy="${esc(l)}">Kopieren</button></p>`).join("")}</details></li>`).reverse().join("")}</ul></details>`}
 
-function group(p,h){const budget=p[1],date=p[2],pairs=[];for(let i=3;i+1<p.length;i+=2)pairs.push([p[i],p[i+1]]);
+function groupLink(){const ps=S.links.map(([g,l])=>dec(l.split("#")[1]||""));if(ps.some(x=>!x))return "";const head=S.title?["G2",S.title]:["G"];return base()+"#g-"+enc([...head,ps[0][2],ps[0][3],...ps.flatMap(x=>[x[0],x[1]])]).slice(2)}
+
+function group(p,h,title){const budget=p[1],date=p[2],pairs=[];for(let i=3;i+1<p.length;i+=2)pairs.push([p[i],p[i+1]]);
   const key="wichtel-mine-"+h.slice(2,30);let mine=null;try{mine=localStorage.getItem(key)}catch(e){}
-  const show=(g,auto)=>{const pr=pairs.find(x=>x[0]===g);recipient([g,pr[1],budget,date],auto);$(".tagbox").insertAdjacentHTML("beforeend",`<p style="margin-top:28px;font-size:14px;opacity:.85">Teilt ihr euch ein Handy?<br><button class="ghost" id="other" style="color:#fff;border-color:rgba(255,255,255,.5);margin-top:8px">Anderen Namen wählen</button></p>`);$("#other").onclick=()=>{try{localStorage.removeItem(key)}catch(e){}group(p,h)}};
+  const show=(g,auto)=>{const pr=pairs.find(x=>x[0]===g);recipient([g,pr[1],budget,date],auto);$(".tagbox").insertAdjacentHTML("beforeend",`<p style="margin-top:28px;font-size:14px;opacity:.85">Teilt ihr euch ein Handy?<br><button class="ghost" id="other" style="color:#fff;border-color:rgba(255,255,255,.5);margin-top:8px">Anderen Namen wählen</button></p>`);$("#other").onclick=()=>{try{localStorage.removeItem(key)}catch(e){}group(p,h,title)}};
   if(mine&&pairs.some(x=>x[0]===mine))return show(mine,false);
-  $("#app").innerHTML=`<div class="reveal"><div class="tagbox"><h1>Wer bist du?</h1><p>Tipp auf deinen eigenen Namen. Nicht schummeln, sonst ist die Überraschung weg.</p><div class="names" id="names">${pairs.map(x=>`<button class="nm" data-g="${esc(x[0])}">${esc(x[0])}</button>`).join("")}</div><div id="conf" style="margin-top:22px"></div></div></div>`;
+  $("#app").innerHTML=`<div class="reveal"><div class="tagbox">${title?`<p style="margin:0 0 6px;font-weight:700;color:var(--gold)">${esc(title)}</p>`:""}<h1>Wer bist du?</h1><p>Tipp auf deinen eigenen Namen. Nicht schummeln, sonst ist die Überraschung weg.</p><div class="names" id="names">${pairs.map(x=>`<button class="nm" data-g="${esc(x[0])}">${esc(x[0])}</button>`).join("")}</div><div id="conf" style="margin-top:22px"></div></div></div>`;
   $("#names").onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=b.dataset.g;
     $("#conf").innerHTML=`<div class="tag pop" style="padding-top:48px"><p>Bist du wirklich</p><div class="big" style="font-size:40px">${esc(g)}</div><p style="font-size:14px;color:#6b5d56">Danach zeigt dieses Handy nur noch dein Los.</p><div class="row" style="justify-content:center;margin-top:12px"><button id="yes">Ja, das bin ich</button><button class="ghost" id="no" style="color:#2a1a12">Zurück</button></div></div>`;
     $("#yes").onclick=()=>{try{localStorage.setItem(key,g)}catch(e){}show(g,true)};$("#no").onclick=()=>{$("#conf").innerHTML=""};$("#conf").scrollIntoView({behavior:"smooth",block:"center"})}}
@@ -160,13 +165,13 @@ function recipient(p,auto){const [g,r,budget,date]=p;
   if(auto)$("#open").click();
 }
 
-function route(){const h=location.hash.slice(1);if(h){if(/^g-[0-9a-f]+$/.test(h)){const q=dec("w-"+h.slice(2));if(q&&q[0]==="G"){document.documentElement.style.height="100%";document.body.style.height="100%";$("#app").style.height="100%";return group(q,h)}}const p=dec(h);if(p){document.documentElement.style.height="100%";document.body.style.height="100%";$("#app").style.height="100%";return recipient(p)}}
+function route(){const h=location.hash.slice(1);if(h){if(/^g-[0-9a-f]+$/.test(h)){const q=dec("w-"+h.slice(2));if(q&&(q[0]==="G"||q[0]==="G2")){const tt=q[0]==="G2"?q[1]:"";const qq=q[0]==="G2"?["G",...q.slice(2)]:q;document.documentElement.style.height="100%";document.body.style.height="100%";$("#app").style.height="100%";return group(qq,h,tt)}}const p=dec(h);if(p){document.documentElement.style.height="100%";document.body.style.height="100%";$("#app").style.height="100%";return recipient(p)}}
   $("#app").style.height="";organizer()}
 
 document.addEventListener("submit",e=>{if(e.target.id!=="add")return;e.preventDefault();const v=$("#name").value.trim().replace(/\s+/g," ");
   if(!v)return;if(S.names.some(x=>x.toLowerCase()===v.toLowerCase())){S.msg=`«${v}» ist schon dabei.`}else{S.names.push(v);S.msg="";S.links=null}
   save();organizer();$("#name").focus()});
-document.addEventListener("change",e=>{if((e.target.id==="budget"||e.target.id==="date")&&!S.links){S[e.target.id]=e.target.value;save()}});
+document.addEventListener("change",e=>{if((e.target.id==="budget"||e.target.id==="date"||e.target.id==="title")&&!S.links){S[e.target.id]=e.target.value;save()}});
 document.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;
   if(t.dataset.del){const x=S.names.splice(+t.dataset.del,1)[0];S.ex=S.ex.filter(p=>!p.includes(x));S.links=null;S.msg=""}
   else if(t.dataset.exdel){S.ex.splice(+t.dataset.exdel,1);S.links=null}
@@ -175,6 +180,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button");i
     else{S.links=pairs.map(([g,r])=>[g,base()+"#"+enc([g,r,S.budget,S.date])]);S.msg="";S.confirm=false}}
   else if(t.id==="ask"){S.confirm=true}
   else if(t.id==="cancel"){S.confirm=false}
+  else if(t.id==="newgrp"){const gl=groupLink();S.archive.push({title:S.title,date:S.date,n:S.links.length,gl,gtxt:`Wichteln${S.title?" "+S.title:""} 🎁 Öffne den Link, tipp auf deinen eigenen Namen und schau, wen du beschenkst. Bitte nur deinen Namen antippen! ${gl}\nBudget: ${S.budget} · Übergabe: ${fmtDate(S.date)}`,links:S.links});S.names=[];S.ex=[];S.links=null;S.title="";S.msg="";S.confirm=false;scrollTo(0,0)}
   else if(t.id==="edit"){S.links=null;S.confirm=false;S.msg=""}
   else if(t.dataset.copy!==undefined){try{await navigator.clipboard.writeText(t.dataset.copy);t.textContent="Kopiert ✓"}catch(err){t.textContent="Link unten markieren"}return}
   else return;
